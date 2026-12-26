@@ -29,7 +29,10 @@ jobs:
         run: echo "$GOOGLE_SERVICE_ACCOUNT_JSON" > service_account.json
 
       # ① 手動: 対象試合シートの試合 → メインのスプレッドシート
+      #    リポジトリの変数 MANUAL_MONITOR が「on」のときだけ動く(2026/12〜 停止中。変数が無い・on 以外なら動かない)。
+      #    再開: Settings → Secrets and variables → Actions → Variables で MANUAL_MONITOR = on
       - name: Run price check
+        if: ${{ vars.MANUAL_MONITOR == 'on' }}
         run: python monitor.py
         env:
           GOOGLE_CREDENTIALS_PATH: service_account.json
@@ -42,9 +45,9 @@ jobs:
         env:
           GOOGLE_CREDENTIALS_PATH: service_account.json
 
-      # ①②が失敗(警告ありを含む)でも、取得できた分のCSVはコミットする
+      # ①の結果(CSV)をコミットする。①を動かしたときだけ(①が失敗しても、取得できた分はコミットする)
       - name: Commit changes
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && vars.MANUAL_MONITOR == 'on' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
