@@ -257,7 +257,8 @@ def load_target_urls() -> list[tuple[int, str]]:
     Googleスプレッドシート内の「対象試合」シートのA列からURLを読み込む。
     戻り値は (シート上の行番号, URL) のリスト(行番号はD/E列への結果書き戻しに使う)。
     シートが無ければ、案内文付きで自動作成する。
-    Google Sheets未設定/接続失敗時は、コード内蔵の TARGET_MATCH_URLS にフォールバックする。
+    シートにURLが1件も無いときは、何も取得しない(空のリストを返す。手動系統を使っていない期間のため)。
+    Google Sheets未設定/接続失敗時だけ、コード内蔵の TARGET_MATCH_URLS にフォールバックする。
     """
     try:
         gc, sh = get_gspread_client()
@@ -289,8 +290,8 @@ def load_target_urls() -> list[tuple[int, str]]:
     pairs = [(i + 1, v.strip()) for i, v in enumerate(values) if v.strip().startswith("http")]
 
     if not pairs:
-        print(f"[INFO] 「{TARGETS_SHEET_NAME}」シートにURLが見つからないため、内蔵リストを使います")
-        return fallback
+        print(f"[INFO] 「{TARGETS_SHEET_NAME}」シートにURLが無いため、何も取得しません")
+        return []
 
     print(f"[INFO] 「{TARGETS_SHEET_NAME}」シートから{len(pairs)}件のURLを読み込みました")
     return pairs
@@ -764,6 +765,9 @@ def export_google_sheets(pivots: dict[str, pd.DataFrame]):
 def main():
     start_warning_counter()
     targets = load_target_urls()
+    if not targets:
+        # 取得する試合が無いときは、CSV・メインのスプレッドシートの試合別シートにも触らずに終わる
+        return
     abbr_map = load_club_abbr_map()
 
     all_rows = []
